@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Clásico Simulator – Be the Director</title>
+<style>
+  :root {
+    --barca-blue: #004D98;
+    --barca-red: #A50044;
+    --barca-gold: #EDBB00;
+    --madrid-navy: #00285E;
+    --madrid-gold: #FEBE10;
+    --madrid-white: #FFFFFF;
+    --bg: #0a0a0f;
+    --card: #13131a;
+    --border: #2a2a3a;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --accent: #4fc3f7;
+    --green: #4caf50;
+    --red: #f44336;
+    --orange: #ff9800;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Splash ── */
+  #splash {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    text-align: center;
+    background: radial-gradient(ellipse at top, #1a1a2e 0%, #0a0a0f 70%);
+  }
+
+  .splash-badge {
+    font-size: .75rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 1.2rem;
+  }
+
+  #splash h1 {
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    font-weight: 900;
+    letter-spacing: -.02em;
+    line-height: 1.05;
+    margin-bottom: .6rem;
+  }
+
+  #splash h1 span.barca-text {
+    background: linear-gradient(135deg, var(--barca-blue), var(--barca-red));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  #splash h1 span.madrid-text {
+    background: linear-gradient(135deg, var(--madrid-navy), var(--madrid-gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  #splash p.tagline {
+    color: var(--muted);
+    font-size: 1.05rem;
+    margin-bottom: 3rem;
+  }
+
+  .setup-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2.4rem;
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.8rem;
+  }
+
+  .field-label {
+    font-size: .78rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .6rem;
+  }
+
+  /* Club picker */
+  .club-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .8rem;
+  }
+
+  .club-btn {
+    background: #1a1a24;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem .8rem;
+    cursor: pointer;
+    transition: all .2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    color: var(--text);
+  }
+
+  .club-btn:hover { border-color: #555; transform: translateY(-1px); }
+  .club-btn.selected-barca { border-color: var(--barca-blue); background: #001a3a; box-shadow: 0 0 20px rgba(0,77,152,.35); }
+  .club-btn.selected-madrid { border-color: var(--madrid-gold); background: #1a1500; box-shadow: 0 0 20px rgba(254,190,16,.2); }
+
+  .club-crest {
+    font-size: 2.8rem;
+    line-height: 1;
+  }
+
+  .club-name { font-size: .9rem; font-weight: 700; }
+  .club-league { font-size: .72rem; color: var(--muted); }
+
+  /* Text input */
+  input[type="text"] {
+    width: 100%;
+    background: #1a1a24;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .75rem 1rem;
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input[type="text"]:focus { border-color: #4a4a6a; }
+
+  /* Budget buttons */
+  .budget-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .6rem;
+  }
+
+  .budget-btn {
+    background: #1a1a24;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: .8rem .4rem;
+    cursor: pointer;
+    color: var(--text);
+    font-size: .95rem;
+    font-weight: 700;
+    transition: all .2s;
+    text-align: center;
+  }
+  .budget-btn:hover { border-color: #555; }
+  .budget-btn.selected { border-color: var(--accent); background: #0d1f2d; color: var(--accent); }
+
+  /* Start btn */
+  #start-btn {
+    width: 100%;
+    padding: 1rem;
+    border-radius: 10px;
+    border: none;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all .2s;
+    background: linear-gradient(135deg, #1a1a2e, #2a2a3e);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  #start-btn.ready {
+    background: linear-gradient(135deg, #004D98, #A50044);
+    color: #fff;
+    pointer-events: all;
+    box-shadow: 0 4px 20px rgba(0,77,152,.4);
+  }
+  #start-btn.ready-madrid {
+    background: linear-gradient(135deg, #00285E, #FEBE10);
+    color: #fff;
+    pointer-events: all;
+    box-shadow: 0 4px 20px rgba(0,40,94,.4);
+  }
+  #start-btn:hover.ready, #start-btn:hover.ready-madrid { transform: translateY(-1px); }
+
+  /* ── Main app ── */
+  #app { display: none; min-height: 100vh; }
+
+  /* Header */
+  #app-header {
+    padding: 1.2rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: .8rem; }
+  .header-crest { font-size: 2rem; }
+
+  .header-club {
+    font-weight: 800;
+    font-size: 1rem;
+  }
+
+  .header-season {
+    font-size: .75rem;
+    color: var(--muted);
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .stat-pill {
+    background: #1a1a24;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: .4rem .9rem;
+    font-size: .82rem;
+    font-weight: 700;
+  }
+
+  .stat-pill span { color: var(--muted); font-weight: 400; margin-right: .3rem; }
+
+  /* Main layout */
+  #app-body {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 68px);
+  }
+
+  /* Sidebar */
+  #sidebar {
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+  }
+
+  .sidebar-section-label {
+    font-size: .7rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: .4rem .6rem;
+    margin-top: .8rem;
+    margin-bottom: .2rem;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    padding: .75rem .9rem;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background .15s;
+    border: 1px solid transparent;
+  }
+
+  .task-item:hover { background: #1a1a24; }
+  .task-item.active { background: #1a1a2e; border-color: var(--border); }
+
+  .task-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+
+  .task-icon.done { background: rgba(76,175,80,.15); }
+  .task-icon.active-icon { background: rgba(79,195,247,.15); }
+  .task-icon.locked { background: rgba(255,255,255,.04); }
+
+  .task-text { flex: 1; }
+  .task-title { font-size: .88rem; font-weight: 600; }
+  .task-sub { font-size: .73rem; color: var(--muted); }
+
+  .task-check {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .7rem;
+    flex-shrink: 0;
+  }
+  .task-check.done { background: var(--green); border-color: var(--green); color: #fff; }
+
+  /* Summary cards in sidebar */
+  .summary-box {
+    background: #1a1a24;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .9rem;
+    margin-top: .4rem;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: .82rem;
+    padding: .25rem 0;
+    color: var(--muted);
+  }
+  .summary-row .val { color: var(--text); font-weight: 600; }
+  .summary-row .val.green { color: var(--green); }
+  .summary-row .val.red { color: var(--red); }
+  .summary-row .val.gold { color: var(--madrid-gold); }
+
+  /* Main content */
+  #main-content {
+    padding: 2rem;
+    overflow-y: auto;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-size: 1.6rem;
+    font-weight: 900;
+    margin-bottom: .4rem;
+  }
+  .panel-desc {
+    color: var(--muted);
+    font-size: .92rem;
+    margin-bottom: 2rem;
+    max-width: 560px;
+  }
+
+  /* Player cards grid */
+  .player-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .player-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .player-card:hover { border-color: #555; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .player-card.selected { border-color: var(--accent); background: #0d1f2d; }
+  .player-card.sold { border-color: var(--red); background: rgba(244,67,54,.08); opacity: .7; pointer-events: none; }
+  .player-card.loaned { border-color: var(--orange); background: rgba(255,152,0,.08); opacity: .7; pointer-events: none; }
+  .player-card.signed { border-color: var(--green); background: rgba(76,175,80,.08); }
+
+  .player-pos {
+    font-size: .68rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: .4rem;
+  }
+
+  .player-name {
+    font-size: .97rem;
+    font-weight: 700;
+    margin-bottom: .6rem;
+    line-height: 1.2;
+  }
+
+  .player-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .player-rating {
+    font-size: 1.3rem;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .player-value {
+    font-size: .78rem;
+    color: var(--muted);
+    background: #1a1a24;
+    padding: .25rem .5rem;
+    border-radius: 6px;
+  }
+
+  .player-nation {
+    font-size: .8rem;
+    margin-top: .5rem;
+    color: var(--muted);
+  }
+
+  .card-badge {
+    position: absolute;
+    top: .6rem;
+    right: .6rem;
+    font-size: .7rem;
+    padding: .2rem .5rem;
+    border-radius: 20px;
+    font-weight: 700;
+  }
+  .card-badge.sell { background: var(--red); color: #fff; }
+  .card-badge.loan { background: var(--orange); color: #fff; }
+  .card-badge.new { background: var(--green); color: #fff; }
+
+  /* Action bar */
+  .action-bar {
+    position: sticky;
+    bottom: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 -2rem -2rem;
+  }
+
+  .action-info { font-size: .88rem; color: var(--muted); }
+  .action-info strong { color: var(--text); }
+
+  .btn {
+    padding: .7rem 1.6rem;
+    border-radius: 8px;
+    border: none;
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-secondary { background: #1a1a24; border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-disabled { background: #1a1a24; color: var(--muted); pointer-events: none; border: 1px solid var(--border); }
+
+  /* Pre-season panel */
+  .welcome-hero {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  .welcome-crest-big { font-size: 5rem; }
+
+  .welcome-text h2 { font-size: 1.4rem; font-weight: 800; margin-bottom: .4rem; }
+  .welcome-text p { color: var(--muted); font-size: .92rem; line-height: 1.6; }
+
+  .objectives-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .objective-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .obj-icon { font-size: 1.6rem; margin-bottom: .6rem; }
+  .obj-title { font-size: .88rem; font-weight: 700; margin-bottom: .3rem; }
+  .obj-desc { font-size: .78rem; color: var(--muted); }
+
+  .squad-overview {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .sq-title { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; }
+
+  .pos-row {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    padding: .45rem 0;
+    border-bottom: 1px solid #1a1a24;
+  }
+  .pos-row:last-child { border-bottom: none; }
+
+  .pos-label {
+    width: 36px;
+    font-size: .72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .pos-names { flex: 1; font-size: .85rem; }
+
+  .pos-count {
+    font-size: .78rem;
+    color: var(--muted);
+    background: #1a1a24;
+    padding: .2rem .5rem;
+    border-radius: 6px;
+  }
+
+  /* Formation panel */
+  .formation-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .8rem;
+    max-width: 540px;
+    margin-bottom: 2rem;
+  }
+
+  .formation-btn {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem .8rem;
+    cursor: pointer;
+    color: var(--text);
+    text-align: center;
+    transition: all .2s;
+  }
+
+  .formation-btn:hover { border-color: #555; }
+  .formation-btn.selected { border-color: var(--accent); background: #0d1f2d; }
+
+  .formation-name { font-size: 1.2rem; font-weight: 900; margin-bottom: .3rem; }
+  .formation-desc { font-size: .74rem; color: var(--muted); }
+
+  /* Pitch viz */
+  .pitch-viz {
+    background: #0f2a0f;
+    border: 1px solid #1a3a1a;
+    border-radius: 16px;
+    padding: 2rem 1rem;
+    max-width: 380px;
+    margin: 0 auto 2rem;
+    position: relative;
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .pitch-line {
+    position: absolute;
+    top: 50%;
+    left: 1rem;
+    right: 1rem;
+    height: 1px;
+    background: rgba(255,255,255,.12);
+  }
+
+  .pitch-circle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 50%;
+  }
+
+  .pitch-row {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .pitch-player {
+    background: rgba(255,255,255,.12);
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: .55rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.2;
+    cursor: default;
+    transition: background .2s;
+  }
+
+  .pitch-player.gk { background: rgba(255,152,0,.25); }
+  .pitch-player.def { background: rgba(33,150,243,.25); }
+  .pitch-player.mid { background: rgba(76,175,80,.25); }
+  .pitch-player.fwd { background: rgba(244,67,54,.25); }
+
+  /* Season sim */
+  #season-panel .sim-btn {
+    background: linear-gradient(135deg, #1a1a2e, #2a1a2e);
+    border: 2px solid #4a2a6a;
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 440px;
+    cursor: pointer;
+    color: var(--text);
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: .05em;
+    transition: all .25s;
+    margin-bottom: 2rem;
+    display: block;
+  }
+  #season-panel .sim-btn:hover { border-color: #8a4aaa; box-shadow: 0 0 30px rgba(138,74,170,.3); }
+  #season-panel .sim-btn span { display: block; font-size: .82rem; color: var(--muted); font-weight: 400; margin-top: .3rem; letter-spacing: 0; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem;
+  }
+
+  .result-comp { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: .5rem; }
+  .result-outcome { font-size: 1.3rem; font-weight: 900; margin-bottom: .3rem; }
+  .result-outcome.win { color: var(--green); }
+  .result-outcome.loss { color: var(--red); }
+  .result-outcome.neutral { color: var(--madrid-gold); }
+  .result-detail { font-size: .82rem; color: var(--muted); }
+
+  .season-final {
+    background: linear-gradient(135deg, #1a1a2e, #0d2a1a);
+    border: 1px solid #2a3a2a;
+    border-radius: 16px;
+    padding: 2rem;
+    text-align: center;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  .season-final h2 { font-size: 1.6rem; font-weight: 900; margin-bottom: .6rem; }
+  .season-final .rating { font-size: 3rem; font-weight: 900; margin: 1rem 0; }
+  .season-final p { color: var(--muted); font-size: .9rem; }
+
+  #play-again {
+    display: block;
+    margin: 1.5rem auto 0;
+    padding: .8rem 2rem;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  #play-again:hover { background: #1a1a24; }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: .5rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: .4rem .9rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: .8rem;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .filter-btn:hover { border-color: #555; color: var(--text); }
+  .filter-btn.active { background: #1a1a2e; border-color: var(--accent); color: var(--accent); }
+
+  /* Notification */
+  #notif {
+    position: fixed;
+    top: 1.2rem;
+    right: 1.2rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .9rem 1.2rem;
+    font-size: .88rem;
+    z-index: 999;
+    transform: translateX(calc(100% + 2rem));
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+    max-width: 300px;
+  }
+  #notif.show { transform: translateX(0); }
+  #notif.success { border-color: var(--green); }
+  #notif.error { border-color: var(--red); }
+  #notif.warn { border-color: var(--orange); }
+
+  @media (max-width: 700px) {
+    #app-body { grid-template-columns: 1fr; }
+    #sidebar { display: none; }
+    .player-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .header-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ SPLASH ═══════════ -->
+<div id="splash">
+  <p class="splash-badge">⚽ La Liga Simulator 2025–26</p>
+  <h1>
+    <span class="barca-text">Barça</span>
+    &nbsp;vs&nbsp;
+    <span class="madrid-text">Madrid</span>
+  </h1>
+  <p class="tagline">Pick your club, shape your squad, conquer La Liga.</p>
+
+  <div class="setup-card">
+
+    <div>
+      <p class="field-label">Choose your club</p>
+      <div class="club-grid">
+        <button class="club-btn" id="btn-barca" onclick="selectClub('barca')">
+          <span class="club-crest">🔵🔴</span>
+          <span class="club-name">FC Barcelona</span>
+          <span class="club-league">La Liga · Camp Nou</span>
+        </button>
+        <button class="club-btn" id="btn-madrid" onclick="selectClub('madrid')">
+          <span class="club-crest">⚪👑</span>
+          <span class="club-name">Real Madrid CF</span>
+          <span class="club-league">La Liga · Bernabéu</span>
+        </button>
+      </div>
+    </div>
+
+    <div>
+      <p class="field-label">Your name</p>
+      <input type="text" id="director-name" placeholder="e.g. Deco, Florentino…" oninput="checkReady()" />
+    </div>
+
+    <div>
+      <p class="field-label">Transfer budget</p>
+      <div class="budget-grid">
+        <button class="budget-btn" onclick="selectBudget(0, this)">€0M</button>
+        <button class="budget-btn" onclick="selectBudget(200, this)">€200M</button>
+        <button class="budget-btn" onclick="selectBudget(350, this)">€350M</button>
+      </div>
+    </div>
+
+    <button id="start-btn" onclick="startGame()">Start as Sporting Director →</button>
+  </div>
+</div>
+
+<!-- ═══════════ APP ═══════════ -->
+<div id="app">
+
+  <header id="app-header">
+    <div class="header-left">
+      <span class="header-crest" id="h-crest"></span>
+      <div>
+        <div class="header-club" id="h-club"></div>
+        <div class="header-season">2025–26 Season · Sporting Director: <span id="h-name"></span></div>
+      </div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill"><span>Budget</span><span id="h-budget"></span></div>
+      <div class="stat-pill"><span>Squad</span><span id="h-squad"></span></div>
+      <div class="stat-pill"><span>Tasks</span><span id="h-tasks"></span></div>
+    </div>
+  </header>
+
+  <div id="app-body">
+
+    <!-- Sidebar -->
+    <nav id="sidebar">
+      <p class="sidebar-section-label">Tasks</p>
+
+      <div class="task-item active" id="nav-preseason" onclick="showPanel('preseason')">
+        <div class="task-icon active-icon">🏟️</div>
+        <div class="task-text">
+          <div class="task-title">Pre-Season</div>
+          <div class="task-sub">Set objectives</div>
+        </div>
+        <div class="task-check" id="chk-preseason"></div>
+      </div>
+
+      <div class="task-item" id="nav-sell" onclick="showPanel('sell')">
+        <div class="task-icon locked">💰</div>
+        <div class="task-text">
+          <div class="task-title">Sell Players</div>
+          <div class="task-sub">Move unwanted squad</div>
+        </div>
+        <div class="task-check" id="chk-sell"></div>
+      </div>
+
+      <div class="task-item" id="nav-loan" onclick="showPanel('loan')">
+        <div class="task-icon locked">✈️</div>
+        <div class="task-text">
+          <div class="task-title">Loan Players</div>
+          <div class="task-sub">Send fringe players</div>
+        </div>
+        <div class="task-check" id="chk-loan"></div>
+      </div>
+
+      <div class="task-item" id="nav-sign" onclick="showPanel('sign')">
+        <div class="task-icon locked">✍️</div>
+        <div class="task-text">
+          <div class="task-title">Sign Players</div>
+          <div class="task-sub">Bring in new talent</div>
+        </div>
+        <div class="task-check" id="chk-sign"></div>
+      </div>
+
+      <div class="task-item" id="nav-formation" onclick="showPanel('formation')">
+        <div class="task-icon locked">⚙️</div>
+        <div class="task-text">
+          <div class="task-title">Set Formation</div>
+          <div class="task-sub">Pick your tactics</div>
+        </div>
+        <div class="task-check" id="chk-formation"></div>
+      </div>
+
+      <p class="sidebar-section-label">Summary</p>
+      <div class="summary-box">
+        <div class="summary-row">Budget remaining <span class="val green" id="sb-budget">—</span></div>
+        <div class="summary-row">Players sold <span class="val" id="sb-sold">0</span></div>
+        <div class="summary-row">Players loaned <span class="val" id="sb-loaned">0</span></div>
+        <div class="summary-row">Players signed <span class="val" id="sb-signed">0</span></div>
+        <div class="summary-row">Formation <span class="val gold" id="sb-form">—</span></div>
+      </div>
+    </nav>
+
+    <!-- Main content -->
+    <main id="main-content">
+
+      <!-- PRE-SEASON PANEL -->
+      <section class="panel active" id="panel-preseason">
+        <div class="welcome-hero" id="welcome-hero">
+          <div class="welcome-crest-big" id="wc-crest"></div>
+          <div class="welcome-text">
+            <h2 id="wc-title"></h2>
+            <p id="wc-desc"></p>
+          </div>
+        </div>
+
+        <div class="objectives-grid" id="obj-grid"></div>
+
+        <div class="squad-overview">
+          <div class="sq-title">Current Squad</div>
+          <div id="squad-overview-rows"></div>
+        </div>
+
+        <div class="action-bar">
+          <div class="action-info">Read the brief, then head to the transfer window.</div>
+          <button class="btn btn-primary" onclick="completePreseason()">Accept Brief →</button>
+        </div>
+      </section>
+
+      <!-- SELL PANEL -->
+      <section class="panel" id="panel-sell">
+        <div class="panel-title">Transfer Out</div>
+        <p class="panel-desc">Select players to sell. Funds go directly to your transfer budget. You must sell at least 1 player.</p>
+
+        <div class="filter-bar" id="sell-filter">
+          <button class="filter-btn active" onclick="filterPlayers('sell','all',this)">All</button>
+          <button class="filter-btn" onclick="filterPlayers('sell','GK',this)">GK</button>
+          <button class="filter-btn" onclick="filterPlayers('sell','DEF',this)">DEF</button>
+          <button class="filter-btn" onclick="filterPlayers('sell','MID',this)">MID</button>
+          <button class="filter-btn" onclick="filterPlayers('sell','FWD',this)">FWD</button>
+        </div>
+
+        <div class="player-grid" id="sell-grid"></div>
+
+        <div class="action-bar">
+          <div class="action-info">
+            <strong id="sell-count">0</strong> selected · +€<strong id="sell-income">0</strong>M
+          </div>
+          <button class="btn btn-danger" id="sell-confirm" onclick="confirmSell()">Confirm Sales →</button>
+        </div>
+      </section>
+
+      <!-- LOAN PANEL -->
+      <section class="panel" id="panel-loan">
+        <div class="panel-title">Send on Loan</div>
+        <p class="panel-desc">Loan fringe players to reduce wage bill and free squad spots. You can skip this if not needed.</p>
+
+        <div class="filter-bar" id="loan-filter">
+          <button class="filter-btn active" onclick="filterPlayers('loan','all',this)">All</button>
+          <button class="filter-btn" onclick="filterPlayers('loan','GK',this)">GK</button>
+          <button class="filter-btn" onclick="filterPlayers('loan','DEF',this)">DEF</button>
+          <button class="filter-btn" onclick="filterPlayers('loan','MID',this)">MID</button>
+          <button class="filter-btn" onclick="filterPlayers('loan','FWD',this)">FWD</button>
+        </div>
+
+        <div class="player-grid" id="loan-grid"></div>
+
+        <div class="action-bar">
+          <div class="action-info"><strong id="loan-count">0</strong> players selected for loan</div>
+          <div style="display:flex;gap:.6rem">
+            <button class="btn btn-secondary" onclick="skipLoan()">Skip</button>
+            <button class="btn btn-primary" id="loan-confirm" onclick="confirmLoan()">Confirm Loans →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SIGN PANEL -->
+      <section class="panel" id="panel-sign">
+        <div class="panel-title">Sign New Players</div>
+        <p class="panel-desc">Browse transfer targets and bring in new talent. Budget remaining: €<span id="sign-budget-display"></span>M. You must sign at least 1 player.</p>
+
+        <div class="filter-bar" id="sign-filter">
+          <button class="filter-btn active" onclick="filterTargets('all',this)">All</button>
+          <button class="filter-btn" onclick="filterTargets('GK',this)">GK</button>
+          <button class="filter-btn" onclick="filterTargets('DEF',this)">DEF</button>
+          <button class="filter-btn" onclick="filterTargets('MID',this)">MID</button>
+          <button class="filter-btn" onclick="filterTargets('FWD',this)">FWD</button>
+        </div>
+
+        <div class="player-grid" id="sign-grid"></div>
+
+        <div class="action-bar">
+          <div class="action-info">
+            <strong id="sign-count">0</strong> signed · €<strong id="sign-spend">0</strong>M spent
+          </div>
+          <button class="btn btn-success" id="sign-confirm" onclick="confirmSign()">Confirm Signings →</button>
+        </div>
+      </section>
+
+      <!-- FORMATION PANEL -->
+      <section class="panel" id="panel-formation">
+        <div class="panel-title">Set Your Formation</div>
+        <p class="panel-desc">Choose the tactical setup that fits your squad. This determines how your team lines up in 2025–26.</p>
+
+        <div class="formation-grid" id="formation-grid"></div>
+
+        <div class="pitch-viz" id="pitch-viz">
+          <div class="pitch-line"></div>
+          <div class="pitch-circle"></div>
+          <div id="pitch-content"></div>
+        </div>
+
+        <div class="action-bar">
+          <div class="action-info">Formation: <strong id="form-selected">None selected</strong></div>
+          <button class="btn btn-success" id="form-confirm" onclick="confirmFormation()">Lock Formation →</button>
+        </div>
+      </section>
+
+      <!-- SEASON PANEL -->
+      <section class="panel" id="panel-season">
+        <div class="panel-title">Simulate Season</div>
+        <p class="panel-desc">Your squad is set. Let fate decide the rest — or does it?</p>
+
+        <button class="sim-btn" id="sim-trigger" onclick="simulateSeason()">
+          ▶ Simulate 2025–26 Season
+          <span>La Liga · Copa del Rey · Champions League</span>
+        </button>
+
+        <div id="season-results" style="display:none">
+          <div class="results-grid" id="results-grid"></div>
+          <div class="season-final">
+            <h2 id="sf-title"></h2>
+            <div class="rating" id="sf-rating"></div>
+            <p id="sf-verdict"></p>
+            <button id="play-again" onclick="resetGame()">↩ Play Again</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Notification -->
+<div id="notif"></div>
+
+<script>
+// ═══════════ DATA ═══════════
+
+const CLUBS = {
+  barca: {
+    name: 'FC Barcelona',
+    shortName: 'Barça',
+    crest: '🔵🔴',
+    color: '#004D98',
+    accent: '#A50044',
+    gold: '#EDBB00',
+    stadium: 'Spotify Camp Nou',
+    objectives: [
+      { icon: '🏆', title: 'Win La Liga', desc: 'Reclaim the league title from Real Madrid' },
+      { icon: '⭐', title: 'UCL Quarter-Final', desc: 'At minimum reach the last 8 in Europe' },
+      { icon: '💰', title: 'Financial Fair Play', desc: 'Stay compliant with La Liga salary caps' },
+      { icon: '🌱', title: 'Develop La Masia', desc: 'Give youth players 500+ minutes this season' },
+    ],
+    squad: [
+      { id:1,  name:'Marc-André ter Stegen', pos:'GK',  nat:'🇩🇪', rating:87, value:30,  loanable:false },
+      { id:2,  name:'Iñaki Peña',            pos:'GK',  nat:'🇪🇸', rating:77, value:12,  loanable:true  },
+      { id:3,  name:'Ronald Araújo',         pos:'DEF', nat:'🇺🇾', rating:86, value:70,  loanable:false },
+      { id:4,  name:'Pau Cubarsí',           pos:'DEF', nat:'🇪🇸', rating:82, value:55,  loanable:false },
+      { id:5,  name:'Alejandro Balde',       pos:'DEF', nat:'🇪🇸', rating:82, value:55,  loanable:false },
+      { id:6,  name:'Jules Koundé',          pos:'DEF', nat:'🇫🇷', rating:87, value:75,  loanable:false },
+      { id:7,  name:'Andreas Christensen',   pos:'DEF', nat:'🇩🇰', rating:83, value:35,  loanable:true  },
+      { id:8,  name:'Eric García',           pos:'DEF', nat:'🇪🇸', rating:78, value:20,  loanable:true  },
+      { id:9,  name:'Héctor Fort',           pos:'DEF', nat:'🇪🇸', rating:74, value:12,  loanable:true  },
+      { id:10, name:'Pedri',                 pos:'MID', nat:'🇪🇸', rating:89, value:100, loanable:false },
+      { id:11, name:'Gavi',                  pos:'MID', nat:'🇪🇸', rating:86, value:80,  loanable:false },
+      { id:12, name:'Frenkie de Jong',       pos:'MID', nat:'🇳🇱', rating:85, value:60,  loanable:false },
+      { id:13, name:'Fermín López',          pos:'MID', nat:'🇪🇸', rating:80, value:40,  loanable:false },
+      { id:14, name:'Dani Olmo',             pos:'MID', nat:'🇪🇸', rating:84, value:55,  loanable:false },
+      { id:15, name:'Marc Casadó',           pos:'MID', nat:'🇪🇸', rating:76, value:18,  loanable:true  },
+      { id:16, name:'Pablo Torre',           pos:'MID', nat:'🇪🇸', rating:75, value:15,  loanable:true  },
+      { id:17, name:'Robert Lewandowski',    pos:'FWD', nat:'🇵🇱', rating:88, value:20,  loanable:false },
+      { id:18, name:'Lamine Yamal',          pos:'FWD', nat:'🇪🇸', rating:88, value:150, loanable:false },
+      { id:19, name:'Raphinha',              pos:'FWD', nat:'🇧🇷', rating:85, value:65,  loanable:false },
+      { id:20, name:'Ferran Torres',         pos:'FWD', nat:'🇪🇸', rating:81, value:30,  loanable:true  },
+      { id:21, name:'Ansu Fati',             pos:'FWD', nat:'🇪🇸', rating:78, value:22,  loanable:true  },
+    ],
+    targets: [
+      { id:101, name:'Nico Williams',      pos:'FWD', nat:'🇪🇸', rating:88, value:80,  club:'Athletic' },
+      { id:102, name:'Mikel Merino',       pos:'MID', nat:'🇪🇸', rating:84, value:45,  club:'Arsenal'  },
+      { id:103, name:'Jonathan Tah',       pos:'DEF', nat:'🇩🇪', rating:83, value:35,  club:'Leverkusen' },
+      { id:104, name:'Luis Díaz',          pos:'FWD', nat:'🇨🇴', rating:85, value:70,  club:'Liverpool' },
+      { id:105, name:'Marcus Rashford',    pos:'FWD', nat:'🇬🇧', rating:83, value:50,  club:'Man Utd'  },
+      { id:106, name:'Olmo (Extended)',    pos:'MID', nat:'🇪🇸', rating:84, value:55,  club:'Leipzig'  },
+      { id:107, name:'Alphonso Davies',    pos:'DEF', nat:'🇨🇦', rating:85, value:55,  club:'Bayern'   },
+      { id:108, name:'Alejandro Garnacho', pos:'FWD', nat:'🇦🇷', rating:82, value:65,  club:'Man Utd'  },
+      { id:109, name:'Ibrahim Diarra',     pos:'MID', nat:'🇫🇷', rating:79, value:28,  club:'Lyon'     },
+      { id:110, name:'Joao Neves',         pos:'MID', nat:'🇵🇹', rating:84, value:60,  club:'PSG'      },
+    ],
+  },
+  madrid: {
+    name: 'Real Madrid CF',
+    shortName: 'Madrid',
+    crest: '⚪👑',
+    color: '#00285E',
+    accent: '#FEBE10',
+    gold: '#FEBE10',
+    stadium: 'Santiago Bernabéu',
+    objectives: [
+      { icon: '👑', title: 'La Liga Title', desc: 'Defend the La Liga crown with authority' },
+      { icon: '🏆', title: 'UCL Victory', desc: 'Add another European Cup to the Bernabéu' },
+      { icon: '⭐', title: 'El Clásico Double', desc: 'Beat Barcelona in both league clashes' },
+      { icon: '🌟', title: 'Galáctico Vision', desc: 'Maintain Madrid\'s prestige on global stage' },
+    ],
+    squad: [
+      { id:1,  name:'Thibaut Courtois',    pos:'GK',  nat:'🇧🇪', rating:90, value:30,  loanable:false },
+      { id:2,  name:'Andriy Lunin',        pos:'GK',  nat:'🇺🇦', rating:82, value:20,  loanable:true  },
+      { id:3,  name:'Dani Carvajal',       pos:'DEF', nat:'🇪🇸', rating:86, value:25,  loanable:false },
+      { id:4,  name:'Éder Militão',        pos:'DEF', nat:'🇧🇷', rating:87, value:65,  loanable:false },
+      { id:5,  name:'David Alaba',         pos:'DEF', nat:'🇦🇹', rating:84, value:20,  loanable:true  },
+      { id:6,  name:'Ferland Mendy',       pos:'DEF', nat:'🇫🇷', rating:83, value:30,  loanable:false },
+      { id:7,  name:'Antonio Rüdiger',     pos:'DEF', nat:'🇩🇪', rating:86, value:35,  loanable:false },
+      { id:8,  name:'Raúl Asencio',        pos:'DEF', nat:'🇪🇸', rating:76, value:15,  loanable:true  },
+      { id:9,  name:'Lucas Vázquez',       pos:'DEF', nat:'🇪🇸', rating:80, value:12,  loanable:true  },
+      { id:10, name:'Luka Modrić',         pos:'MID', nat:'🇭🇷', rating:86, value:10,  loanable:false },
+      { id:11, name:'Jude Bellingham',     pos:'MID', nat:'🇬🇧', rating:91, value:180, loanable:false },
+      { id:12, name:'Federico Valverde',   pos:'MID', nat:'🇺🇾', rating:88, value:110, loanable:false },
+      { id:13, name:'Eduardo Camavinga',   pos:'MID', nat:'🇫🇷', rating:84, value:80,  loanable:false },
+      { id:14, name:'Aurélien Tchouaméni', pos:'MID', nat:'🇫🇷', rating:84, value:75,  loanable:false },
+      { id:15, name:'Dani Ceballos',       pos:'MID', nat:'🇪🇸', rating:79, value:18,  loanable:true  },
+      { id:16, name:'Arda Güler',          pos:'MID', nat:'🇹🇷', rating:80, value:40,  loanable:false },
+      { id:17, name:'Kylian Mbappé',       pos:'FWD', nat:'🇫🇷', rating:93, value:180, loanable:false },
+      { id:18, name:'Vinicius Jr.',        pos:'FWD', nat:'🇧🇷', rating:92, value:200, loanable:false },
+      { id:19, name:'Rodrygo',             pos:'FWD', nat:'🇧🇷', rating:85, value:100, loanable:false },
+      { id:20, name:'Brahim Díaz',         pos:'FWD', nat:'🇲🇦', rating:82, value:35,  loanable:true  },
+      { id:21, name:'Endrick',             pos:'FWD', nat:'🇧🇷', rating:80, value:50,  loanable:false },
+    ],
+    targets: [
+      { id:201, name:'Trent Alexander-Arnold', pos:'DEF', nat:'🇬🇧', rating:88, value:55,  club:'Liverpool' },
+      { id:202, name:'Alphonso Davies',         pos:'DEF', nat:'🇨🇦', rating:85, value:55,  club:'Bayern'    },
+      { id:203, name:'Dean Huijsen',            pos:'DEF', nat:'🇪🇸', rating:82, value:40,  club:'Bournemouth' },
+      { id:204, name:'Florian Wirtz',           pos:'MID', nat:'🇩🇪', rating:89, value:130, club:'Leverkusen' },
+      { id:205, name:'Xavi Simons',             pos:'MID', nat:'🇳🇱', rating:85, value:70,  club:'PSG'       },
+      { id:206, name:'Warren Zaïre-Emery',      pos:'MID', nat:'🇫🇷', rating:83, value:60,  club:'PSG'       },
+      { id:207, name:'Erling Haaland',          pos:'FWD', nat:'🇳🇴', rating:94, value:200, club:'Man City'  },
+      { id:208, name:'Nico Williams',           pos:'FWD', nat:'🇪🇸', rating:88, value:80,  club:'Athletic'  },
+      { id:209, name:'Lamine Yamal',            pos:'FWD', nat:'🇪🇸', rating:88, value:150, club:'Barcelona' },
+      { id:210, name:'Marcus Rashford',         pos:'FWD', nat:'🇬🇧', rating:83, value:50,  club:'Man Utd'  },
+    ],
+  }
+};
+
+const FORMATIONS = [
+  { name:'4-3-3', desc:'Classic Spanish style', rows:[[1,'GK'],[4,'DEF'],[3,'MID'],[3,'FWD']] },
+  { name:'4-2-3-1', desc:'Control & counter', rows:[[1,'GK'],[4,'DEF'],[2,'MID'],[3,'MID'],[1,'FWD']] },
+  { name:'3-5-2', desc:'High press, two strikers', rows:[[1,'GK'],[3,'DEF'],[5,'MID'],[2,'FWD']] },
+  { name:'4-4-2', desc:'Compact & balanced', rows:[[1,'GK'],[4,'DEF'],[4,'MID'],[2,'FWD']] },
+  { name:'4-1-4-1', desc:'Deep block, transitions', rows:[[1,'GK'],[4,'DEF'],[1,'MID'],[4,'MID'],[1,'FWD']] },
+  { name:'3-4-3', desc:'Attacking wingplay', rows:[[1,'GK'],[3,'DEF'],[4,'MID'],[3,'FWD']] },
+];
+
+// ═══════════ STATE ═══════════
+
+let state = {
+  club: null,
+  directorName: '',
+  budget: null,
+  originalBudget: 0,
+  soldPlayers: [],
+  loanedPlayers: [],
+  signedPlayers: [],
+  formation: null,
+  tasksComplete: { preseason:false, sell:false, loan:false, sign:false, formation:false },
+  currentPanel: 'preseason',
+  sellSelected: [],
+  loanSelected: [],
+  signSelected: [],
+};
+
+// ═══════════ SETUP ═══════════
+
+function selectClub(club) {
+  state.club = club;
+  document.getElementById('btn-barca').className = club==='barca' ? 'club-btn selected-barca' : 'club-btn';
+  document.getElementById('btn-madrid').className = club==='madrid' ? 'club-btn selected-madrid' : 'club-btn';
+  checkReady();
+}
+
+function selectBudget(val, el) {
+  state.budget = val;
+  document.querySelectorAll('.budget-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  checkReady();
+}
+
+function checkReady() {
+  const name = document.getElementById('director-name').value.trim();
+  state.directorName = name;
+  const btn = document.getElementById('start-btn');
+  if (state.club && state.budget !== null && name.length > 0) {
+    btn.className = state.club === 'barca' ? 'btn ready' : 'btn ready-madrid';
+    btn.style.cssText = '';
+  } else {
+    btn.className = '';
+    btn.id = 'start-btn';
+  }
+}
+
+function startGame() {
+  if (!state.club || state.budget === null || !state.directorName) return;
+  state.originalBudget = state.budget;
+
+  document.getElementById('splash').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  const club = CLUBS[state.club];
+
+  // Header
+  document.getElementById('h-crest').textContent = club.crest;
+  document.getElementById('h-club').textContent = club.name;
+  document.getElementById('h-name').textContent = state.directorName;
+  updateHeader();
+
+  // Pre-season content
+  document.getElementById('wc-crest').textContent = club.crest;
+  document.getElementById('wc-title').textContent = `Welcome, ${state.directorName}`;
+  document.getElementById('wc-desc').textContent =
+    `You've been appointed Sporting Director at ${club.name}. The 2025–26 season begins soon. Shape the squad, set the tactics, and deliver glory at the ${club.stadium}.`;
+
+  const objGrid = document.getElementById('obj-grid');
+  objGrid.innerHTML = club.objectives.map(o => `
+    <div class="objective-card">
+      <div class="obj-icon">${o.icon}</div>
+      <div class="obj-title">${o.title}</div>
+      <div class="obj-desc">${o.desc}</div>
+    </div>
+  `).join('');
+
+  // Squad overview
+  const posGroups = { GK:[], DEF:[], MID:[], FWD:[] };
+  club.squad.forEach(p => posGroups[p.pos].push(p.name));
+  const labels = { GK:'Goalkeepers', DEF:'Defenders', MID:'Midfielders', FWD:'Forwards' };
+  document.getElementById('squad-overview-rows').innerHTML = Object.entries(posGroups).map(([pos, names]) => `
+    <div class="pos-row">
+      <div class="pos-label">${pos}</div>
+      <div class="pos-names">${names.join(' · ')}</div>
+      <div class="pos-count">${names.length}</div>
+    </div>
+  `).join('');
+
+  // Build sell/loan grids
+  buildSellGrid();
+  buildLoanGrid();
+  buildSignGrid();
+  buildFormationGrid();
+  updateSidebar();
+}
+
+// ═══════════ GRIDS ═══════════
+
+function ratingColor(r) {
+  if (r >= 88) return '#FEBE10';
+  if (r >= 82) return '#4caf50';
+  if (r >= 76) return var_or('#4fc3f7');
+  return '#888899';
+}
+function var_or(v) { return v; }
+
+function playerCardHTML(p, mode, selectedIds, extraClass='') {
+  const sel = selectedIds.includes(p.id);
+  const cls = sel ? 'player-card selected' : 'player-card';
+  const ratColor = p.rating >= 88 ? '#FEBE10' : p.rating >= 82 ? '#4caf50' : '#4fc3f7';
+  return `
+    <div class="${cls} ${extraClass}" id="pc-${mode}-${p.id}" onclick="togglePlayer('${mode}',${p.id})">
+      <div class="player-pos">${p.pos}</div>
+      <div class="player-name">${p.nat} ${p.name}</div>
+      <div class="player-meta">
+        <div class="player-rating" style="color:${ratColor}">${p.rating}</div>
+        <div class="player-value">€${p.value}M</div>
+      </div>
+    </div>
+  `;
+}
+
+function targetCardHTML(t) {
+  const sel = state.signSelected.includes(t.id);
+  const canAfford = t.value <= state.budget;
+  const ratColor = t.rating >= 88 ? '#FEBE10' : t.rating >= 82 ? '#4caf50' : '#4fc3f7';
+  const cls = sel ? 'player-card selected' : (canAfford ? 'player-card' : 'player-card');
+  return `
+    <div class="${cls}" id="pc-sign-${t.id}" onclick="toggleTarget(${t.id})" style="${!canAfford&&!sel?'opacity:.5':''}">
+      ${sel ? '<span class="card-badge new">SIGNED</span>' : ''}
+      <div class="player-pos">${t.pos}</div>
+      <div class="player-name">${t.nat} ${t.name}</div>
+      <div class="player-meta">
+        <div class="player-rating" style="color:${ratColor}">${t.rating}</div>
+        <div class="player-value">€${t.value}M</div>
+      </div>
+      <div class="player-nation" style="font-size:.76rem;margin-top:.4rem;color:var(--muted)">From: ${t.club}</div>
+    </div>
+  `;
+}
+
+function buildSellGrid(filter='all') {
+  const club = CLUBS[state.club];
+  const available = club.squad.filter(p =>
+    !state.soldPlayers.find(s=>s.id===p.id) &&
+    !state.loanedPlayers.find(s=>s.id===p.id) &&
+    (filter==='all' || p.pos===filter)
+  );
+  document.getElementById('sell-grid').innerHTML = available.map(p => {
+    const isSel = state.sellSelected.includes(p.id);
+    const ratColor = p.rating >= 88 ? '#FEBE10' : p.rating >= 82 ? '#4caf50' : '#4fc3f7';
+    return `
+      <div class="${isSel?'player-card selected':'player-card'}" id="pc-sell-${p.id}" onclick="togglePlayer('sell',${p.id})">
+        ${isSel?'<span class="card-badge sell">SELL</span>':''}
+        <div class="player-pos">${p.pos}</div>
+        <div class="player-name">${p.nat} ${p.name}</div>
+        <div class="player-meta">
+          <div class="player-rating" style="color:${ratColor}">${p.rating}</div>
+          <div class="player-value">€${p.value}M</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  updateSellBar();
+}
+
+function buildLoanGrid(filter='all') {
+  const club = CLUBS[state.club];
+  const available = club.squad.filter(p =>
+    p.loanable &&
+    !state.soldPlayers.find(s=>s.id===p.id) &&
+    !state.loanedPlayers.find(s=>s.id===p.id) &&
+    (filter==='all' || p.pos===filter)
+  );
+  document.getElementById('loan-grid').innerHTML = available.map(p => {
+    const isSel = state.loanSelected.includes(p.id);
+    const ratColor = p.rating >= 88 ? '#FEBE10' : p.rating >= 82 ? '#4caf50' : '#4fc3f7';
+    return `
+      <div class="${isSel?'player-card selected':'player-card'}" id="pc-loan-${p.id}" onclick="togglePlayer('loan',${p.id})">
+        ${isSel?'<span class="card-badge loan">LOAN</span>':''}
+        <div class="player-pos">${p.pos}</div>
+        <div class="player-name">${p.nat} ${p.name}</div>
+        <div class="player-meta">
+          <div class="player-rating" style="color:${ratColor}">${p.rating}</div>
+          <div class="player-value">€${p.value}M</div>
+        </div>
+        <div class="player-nation">Loan candidate</div>
+      </div>
+    `;
+  }).join('');
+  updateLoanBar();
+}
+
+function buildSignGrid(filter='all') {
+  const club = CLUBS[state.club];
+  document.getElementById('sign-budget-display').textContent = state.budget;
+  const targets = club.targets.filter(t =>
+    filter==='all' || t.pos===filter
+  );
+  document.getElementById('sign-grid').innerHTML = targets.map(t => targetCardHTML(t)).join('');
+  updateSignBar();
+}
+
+function buildFormationGrid() {
+  document.getElementById('formation-grid').innerHTML = FORMATIONS.map((f,i) => `
+    <div class="formation-btn ${state.formation===f.name?'selected':''}" onclick="selectFormation('${f.name}',${i})">
+      <div class="formation-name">${f.name}</div>
+      <div class="formation-desc">${f.desc}</div>
+    </div>
+  `).join('');
+  renderPitch();
+}
+
+// ═══════════ INTERACTIONS ═══════════
+
+function togglePlayer(mode, id) {
+  const arr = mode==='sell' ? state.sellSelected : state.loanSelected;
+  const idx = arr.indexOf(id);
+  if (idx > -1) arr.splice(idx, 1);
+  else arr.push(id);
+  if (mode==='sell') buildSellGrid(currentFilter('sell'));
+  else buildLoanGrid(currentFilter('loan'));
+}
+
+let _filters = { sell:'all', loan:'all', sign:'all' };
+
+function currentFilter(mode) { return _filters[mode]||'all'; }
+
+function filterPlayers(mode, pos, el) {
+  _filters[mode] = pos;
+  document.querySelectorAll(`#${mode}-filter .filter-btn`).forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  if (mode==='sell') buildSellGrid(pos);
+  else buildLoanGrid(pos);
+}
+
+function filterTargets(pos, el) {
+  _filters.sign = pos;
+  document.querySelectorAll('#sign-filter .filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  buildSignGrid(pos);
+}
+
+function toggleTarget(id) {
+  const club = CLUBS[state.club];
+  const target = club.targets.find(t=>t.id===id);
+  if (!target) return;
+  const idx = state.signSelected.indexOf(id);
+  if (idx > -1) {
+    state.signSelected.splice(idx, 1);
+    state.budget += target.value;
+  } else {
+    if (target.value > state.budget) {
+      notify('Insufficient budget for ' + target.name, 'error');
+      return;
+    }
+    state.signSelected.push(id);
+    state.budget -= target.value;
+  }
+  updateHeader();
+  buildSignGrid(_filters.sign);
+}
+
+function updateSellBar() {
+  const club = CLUBS[state.club];
+  const income = state.sellSelected.reduce((s,id) => {
+    const p = club.squad.find(p=>p.id===id);
+    return s + (p ? p.value : 0);
+  }, 0);
+  document.getElementById('sell-count').textContent = state.sellSelected.length;
+  document.getElementById('sell-income').textContent = income;
+}
+
+function updateLoanBar() {
+  document.getElementById('loan-count').textContent = state.loanSelected.length;
+}
+
+function updateSignBar() {
+  const club = CLUBS[state.club];
+  const spend = state.signSelected.reduce((s,id) => {
+    const t = club.targets.find(t=>t.id===id);
+    return s + (t ? t.value : 0);
+  }, 0);
+  document.getElementById('sign-count').textContent = state.signSelected.length;
+  document.getElementById('sign-spend').textContent = spend;
+  document.getElementById('sign-budget-display').textContent = state.budget;
+}
+
+// ═══════════ CONFIRM ACTIONS ═══════════
+
+function completePreseason() {
+  state.tasksComplete.preseason = true;
+  updateTaskUI();
+  showPanel('sell');
+  notify('Pre-season brief accepted. Time to trim the squad!', 'success');
+}
+
+function confirmSell() {
+  if (state.sellSelected.length === 0) {
+    notify('Select at least 1 player to sell.', 'error');
+    return;
+  }
+  const club = CLUBS[state.club];
+  let income = 0;
+  state.sellSelected.forEach(id => {
+    const p = club.squad.find(p=>p.id===id);
+    if (p) {
+      income += p.value;
+      state.soldPlayers.push(p);
+    }
+  });
+  state.budget += income;
+  state.sellSelected = [];
+  state.tasksComplete.sell = true;
+  updateHeader();
+  updateTaskUI();
+  buildLoanGrid();
+  showPanel('loan');
+  notify(`Deals done! +€${income}M added to budget.`, 'success');
+}
+
+function confirmLoan() {
+  const club = CLUBS[state.club];
+  state.loanSelected.forEach(id => {
+    const p = club.squad.find(p=>p.id===id);
+    if (p) state.loanedPlayers.push(p);
+  });
+  state.loanSelected = [];
+  state.tasksComplete.loan = true;
+  updateHeader();
+  updateTaskUI();
+  buildSignGrid();
+  showPanel('sign');
+  notify(`${state.loanedPlayers.length} player(s) sent on loan.`, 'success');
+}
+
+function skipLoan() {
+  state.tasksComplete.loan = true;
+  updateTaskUI();
+  buildSignGrid();
+  showPanel('sign');
+  notify('Loan window skipped.', 'warn');
+}
+
+function confirmSign() {
+  if (state.signSelected.length === 0) {
+    notify('Sign at least 1 player first.', 'error');
+    return;
+  }
+  const club = CLUBS[state.club];
+  state.signSelected.forEach(id => {
+    const t = club.targets.find(t=>t.id===id);
+    if (t) state.signedPlayers.push(t);
+  });
+  state.tasksComplete.sign = true;
+  updateTaskUI();
+  buildFormationGrid();
+  showPanel('formation');
+  notify(`${state.signedPlayers.length} signing(s) confirmed! Welcome to the club.`, 'success');
+}
+
+// ═══════════ FORMATION ═══════════
+
+function selectFormation(name, idx) {
+  state.formation = name;
+  document.querySelectorAll('.formation-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelectorAll('.formation-btn')[idx].classList.add('selected');
+  document.getElementById('form-selected').textContent = name;
+  renderPitch();
+}
+
+function renderPitch() {
+  const container = document.getElementById('pitch-content');
+  const f = FORMATIONS.find(f=>f.name===state.formation);
+  if (!f) {
+    container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:4rem 0">Select a formation</div>';
+    return;
+  }
+
+  const posClass = { GK:'gk', DEF:'def', MID:'mid', FWD:'fwd' };
+  const posLabel = { GK:'GK', DEF:'CB', MID:'CM', FWD:'ST' };
+
+  container.innerHTML = f.rows.map(([count, pos]) => `
+    <div class="pitch-row" style="margin:${pos==='GK'?'0':'8px'} 0">
+      ${Array.from({length:count}).map(()=>`
+        <div class="pitch-player ${posClass[pos]||'mid'}">
+          <span>${posLabel[pos]||pos}</span>
+        </div>
+      `).join('')}
+    </div>
+  `).join('');
+}
+
+function confirmFormation() {
+  if (!state.formation) {
+    notify('Pick a formation first.', 'error');
+    return;
+  }
+  state.tasksComplete.formation = true;
+  updateTaskUI();
+  showPanel('season');
+  notify(`${state.formation} locked in. Ready to simulate!`, 'success');
+}
+
+// ═══════════ SEASON SIM ═══════════
+
+function simulateSeason() {
+  document.getElementById('sim-trigger').style.display = 'none';
+
+  const club = CLUBS[state.club];
+  const rival = state.club === 'barca' ? 'Real Madrid' : 'FC Barcelona';
+
+  // Score calculation
+  const squadStrength = club.squad.reduce((s,p) => s + p.rating, 0) / club.squad.length;
+  const signingBoost = state.signedPlayers.reduce((s,p) => s + (p.rating - 80), 0) * 2;
+  const sellPenalty = state.soldPlayers.filter(p=>p.rating>=85).length * 3;
+  const score = Math.min(100, Math.max(20, squadStrength + signingBoost - sellPenalty + (state.budget > 50 ? 5 : 0)));
+
+  const win  = score >= 72;
+  const good = score >= 60;
+
+  const laLiga = score >= 70 ? (state.club==='barca' ? '🏆 Champions' : '🏆 Champions') : score >= 58 ? '🥈 Runners-up' : '4th Place';
+  const ucl    = score >= 78 ? '🏆 Winners' : score >= 65 ? '🥈 Final' : score >= 55 ? 'Semi-Final' : 'Round of 16';
+  const clasico1 = score >= 68 ? `✅ Win 3–1 vs ${rival}` : score >= 55 ? `🤝 Draw 1–1 vs ${rival}` : `❌ Loss 0–2 vs ${rival}`;
+  const clasico2 = score >= 72 ? `✅ Win 2–0 vs ${rival}` : score >= 48 ? `🤝 Draw 2–2 vs ${rival}` : `❌ Loss 1–3 vs ${rival}`;
+  const copa = score >= 65 ? '🏆 Winners' : score >= 50 ? 'Semi-Final' : 'Quarter-Final';
+
+  const results = [
+    { comp:'La Liga', outcome: laLiga.startsWith('🏆') ? 'win' : laLiga.startsWith('🥈') ? 'neutral' : 'loss', label: laLiga, detail:`${Math.round(score*0.38)} points · ${Math.round(score*0.28)} goals scored` },
+    { comp:'Champions League', outcome: ucl.includes('🏆') ? 'win' : ucl.includes('Final') ? 'neutral' : 'loss', label: ucl, detail: ucl.includes('🏆') ? 'European glory!' : ucl.includes('Final') ? 'So close...' : 'Eliminated early' },
+    { comp:'El Clásico – Leg 1', outcome: clasico1.startsWith('✅') ? 'win' : clasico1.startsWith('🤝') ? 'neutral' : 'loss', label: clasico1, detail: 'Matchday 9' },
+    { comp:'El Clásico – Leg 2', outcome: clasico2.startsWith('✅') ? 'win' : clasico2.startsWith('🤝') ? 'neutral' : 'loss', label: clasico2, detail: 'Matchday 27' },
+    { comp:'Copa del Rey', outcome: copa.startsWith('🏆') ? 'win' : copa.includes('Final') || copa.includes('Semi') ? 'neutral' : 'loss', label: copa, detail: copa.startsWith('🏆') ? 'Domestic double!' : 'Early exit' },
+  ];
+
+  document.getElementById('results-grid').innerHTML = results.map(r => `
+    <div class="result-card">
+      <div class="result-comp">${r.comp}</div>
+      <div class="result-outcome ${r.outcome}">${r.label}</div>
+      <div class="result-detail">${r.detail}</div>
+    </div>
+  `).join('');
+
+  const ratings = [
+    { min:85, emoji:'🥇', title:'Season of the Century', verdict:`Under your leadership, ${club.shortName} achieved something truly historic. The fans will sing your name for decades.` },
+    { min:70, emoji:'⭐', title:'A Brilliant Campaign', verdict:`Superb work, ${state.directorName}. The squad you built delivered real silverware and the fans are delighted.` },
+    { min:55, emoji:'✅', title:'Solid Season', verdict:`A respectable campaign. ${club.shortName} stayed competitive, though there\'s room to push further next year.` },
+    { min:0, emoji:'📉', title:'A Difficult Year', verdict:`Tough season. The squad showed moments of quality but consistency was elusive. The board expects more next window.` },
+  ];
+
+  const r = ratings.find(r => score >= r.min);
+  document.getElementById('sf-title').textContent = r.title;
+  document.getElementById('sf-rating').textContent = r.emoji;
+  document.getElementById('sf-verdict').textContent = r.verdict;
+
+  document.getElementById('season-results').style.display = 'block';
+}
+
+// ═══════════ NAV & UI ═══════════
+
+function showPanel(panel) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + panel).classList.add('active');
+  document.querySelectorAll('.task-item').forEach(i => i.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + panel);
+  if (navEl) navEl.classList.add('active');
+  state.currentPanel = panel;
+}
+
+function updateHeader() {
+  document.getElementById('h-budget').textContent = `€${state.budget}M`;
+  const club = CLUBS[state.club];
+  const active = club.squad.length - state.soldPlayers.length - state.loanedPlayers.length + state.signedPlayers.length;
+  document.getElementById('h-squad').textContent = active;
+  const done = Object.values(state.tasksComplete).filter(Boolean).length;
+  document.getElementById('h-tasks').textContent = `${done}/5`;
+}
+
+function updateSidebar() {
+  document.getElementById('sb-budget').textContent = `€${state.budget}M`;
+  document.getElementById('sb-sold').textContent = state.soldPlayers.length;
+  document.getElementById('sb-loaned').textContent = state.loanedPlayers.length;
+  document.getElementById('sb-signed').textContent = state.signedPlayers.length;
+  document.getElementById('sb-form').textContent = state.formation || '—';
+}
+
+function updateTaskUI() {
+  updateHeader();
+  updateSidebar();
+  const tasks = ['preseason','sell','loan','sign','formation'];
+  tasks.forEach(t => {
+    const chk = document.getElementById('chk-' + t);
+    const icon = document.querySelector(`#nav-${t} .task-icon`);
+    if (state.tasksComplete[t]) {
+      chk.className = 'task-check done';
+      chk.textContent = '✓';
+      if (icon) { icon.className = 'task-icon done'; }
+    }
+  });
+  // unlock season nav if all done
+  if (Object.values(state.tasksComplete).every(Boolean)) {
+    const existing = document.getElementById('nav-season');
+    if (!existing) {
+      const nav = document.getElementById('sidebar');
+      const seasonNav = document.createElement('div');
+      seasonNav.className = 'task-item';
+      seasonNav.id = 'nav-season';
+      seasonNav.onclick = () => showPanel('season');
+      seasonNav.innerHTML = `
+        <div class="task-icon active-icon">🎯</div>
+        <div class="task-text">
+          <div class="task-title">Simulate Season</div>
+          <div class="task-sub">See how it plays out</div>
+        </div>
+      `;
+      nav.insertBefore(seasonNav, nav.querySelector('.sidebar-section-label:last-of-type'));
+    }
+  }
+}
+
+let _notifTimeout;
+function notify(msg, type='success') {
+  const el = document.getElementById('notif');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(_notifTimeout);
+  _notifTimeout = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function resetGame() {
+  state = {
+    club: null, directorName: '', budget: null, originalBudget: 0,
+    soldPlayers: [], loanedPlayers: [], signedPlayers: [], formation: null,
+    tasksComplete: { preseason:false, sell:false, loan:false, sign:false, formation:false },
+    currentPanel: 'preseason', sellSelected: [], loanSelected: [], signSelected: [],
+  };
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('splash').style.display = 'flex';
+  document.getElementById('btn-barca').className = 'club-btn';
+  document.getElementById('btn-madrid').className = 'club-btn';
+  document.querySelectorAll('.budget-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('director-name').value = '';
+  document.getElementById('start-btn').className = '';
+  document.getElementById('start-btn').id = 'start-btn';
+  document.getElementById('season-results').style.display = 'none';
+  document.getElementById('sim-trigger').style.display = 'block';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-preseason').classList.add('active');
+  _filters = { sell:'all', loan:'all', sign:'all' };
+  const sn = document.getElementById('nav-season');
+  if (sn) sn.remove();
+}
+</script>
+</body>
+</html>
